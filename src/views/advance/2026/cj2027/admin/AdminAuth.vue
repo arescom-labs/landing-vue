@@ -92,7 +92,7 @@ const handleLogin = async () => {
       <div class="login-head">
         <div class="logo">
           <img
-            src="@/assets/images/landing/2026/cj2027/cj_enm_logo.png"
+            src="@/assets/images/advance/2026/cj2027/cj_enm_logo.png"
             alt="Ocean Winds"
           />
         </div>

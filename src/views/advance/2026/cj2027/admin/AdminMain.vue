@@ -743,7 +743,7 @@ onMounted(() => {
       <div class="admin-header-inner">
         <div class="admin-header-left">
           <div class="header-logo">
-            <img src="@/assets/images/landing/2026/cj2027/cj_enm_logo.png" alt="로고" />
+            <img src="@/assets/images/advance/2026/cj2027/cj_enm_logo.png" alt="로고" />
           </div>
 
           <div class="min-w-0">

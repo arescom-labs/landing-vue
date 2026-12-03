@@ -27,7 +27,7 @@ src/
 ├─ config/
 │  └─ project.ts                # 현재 빌드 프로젝트 설정
 │
-├─ landing/
+├─ advance/                     # 사전등록
 │  └─ 2026/
 │     └─ project-a/
 │        ├─ portal/             # 사용자 화면
@@ -35,7 +35,7 @@ src/
 │        ├─ routes.ts           # 프로젝트 라우트
 │        └─ config.ts           # 프로젝트별 설정
 │
-└─ onsite/
+└─ onsite/                      # 현장등록
    └─ 2026/
       └─ project-b/
          ├─ portal/
@@ -55,8 +55,8 @@ src/
 | layouts     | 공통 화면 레이아웃       |
 | composables | 공통 Composition API     |
 | utils       | 공통 유틸리티            |
-| landing     | 랜딩페이지 프로젝트      |
-| onsite      | 현장 운영 프로젝트       |
+| advance     | 사전등록 프로젝트 (Advance Registration) |
+| onsite      | 현장등록 프로젝트 (Onsite Registration)  |
 | 연도        | 프로젝트 생성 연도       |
 | 프로젝트명  | 실제 프로젝트 식별명     |
 | portal      | 사용자 화면              |
@@ -72,7 +72,7 @@ src/
 
 ```typescript
 export const PROJECT_CONFIG = {
-  category: 'landing',
+  category: 'advance',
   year: '2026',
   projectName: 'project-a',
 }
@@ -82,7 +82,7 @@ export const PROJECT_CONFIG = {
 
 | 항목        | 설명               | 예시            |
 | ----------- | ------------------ | --------------- |
-| category    | 프로젝트 대분류    | landing, onsite |
+| category    | 프로젝트 대분류    | advance, onsite |
 | year        | 프로젝트 생성 연도 | 2026            |
 | projectName | 실제 프로젝트명    | project-a       |
 
@@ -133,7 +133,7 @@ npm run build:project
 
 신규 프로젝트 생성 시 다음 순서로 진행한다.
 
-1. `landing` 또는 `onsite` 대분류 선택
+1. `advance`(사전등록) 또는 `onsite`(현장등록) 대분류 선택
 2. 해당 연도 디렉터리 생성
 3. 실제 프로젝트명으로 디렉터리 생성
 4. `portal` 디렉터리 생성
@@ -153,7 +153,7 @@ npm run build:project
 
 | 프로젝트                   | 빌드 결과 | 배포   |
 | -------------------------- | --------- | ------ |
-| landing / 2026 / project-a | A.war     | Tomcat |
+| advance / 2026 / project-a | A.war     | Tomcat |
 | onsite / 2026 / project-b  | B.war     | Tomcat |
 
 각 WAR 파일은 해당 프로젝트의 화면과 설정을 포함한다.

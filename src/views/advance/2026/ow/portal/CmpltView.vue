@@ -106,7 +106,7 @@ const goHome = () => {
   width: calc(640 * var(--u));
   height: calc(1136 * var(--u));
   overflow: hidden;
-  background: #202a36 url('@/assets/images/landing/2026/ow/invitation-bg.jpg') center / cover
+  background: #202a36 url('@/assets/images/advance/2026/ow/invitation-bg.jpg') center / cover
     no-repeat;
 }
 

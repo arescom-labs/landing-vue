@@ -36,35 +36,35 @@ const goHome = () => {
   font-family: 'Pretendard';
   font-weight: 400;
   font-display: swap;
-  src: url('@/assets/images/landing/2026/cj2027/font-1.woff2') format('woff2');
+  src: url('@/assets/images/advance/2026/cj2027/font-1.woff2') format('woff2');
 }
 
 @font-face {
   font-family: 'Pretendard';
   font-weight: 500;
   font-display: swap;
-  src: url('@/assets/images/landing/2026/cj2027/font-2.woff2') format('woff2');
+  src: url('@/assets/images/advance/2026/cj2027/font-2.woff2') format('woff2');
 }
 
 @font-face {
   font-family: 'Pretendard';
   font-weight: 700;
   font-display: swap;
-  src: url('@/assets/images/landing/2026/cj2027/font-3.woff2') format('woff2');
+  src: url('@/assets/images/advance/2026/cj2027/font-3.woff2') format('woff2');
 }
 
 @font-face {
   font-family: 'Pretendard';
   font-weight: 800;
   font-display: swap;
-  src: url('@/assets/images/landing/2026/cj2027/font-4.woff2') format('woff2');
+  src: url('@/assets/images/advance/2026/cj2027/font-4.woff2') format('woff2');
 }
 
 @font-face {
   font-family: 'Pretendard';
   font-weight: 900;
   font-display: swap;
-  src: url('@/assets/images/landing/2026/cj2027/font-5.woff2') format('woff2');
+  src: url('@/assets/images/advance/2026/cj2027/font-5.woff2') format('woff2');
 }
 
 .landing-page {
@@ -126,7 +126,7 @@ const goHome = () => {
 
   background:
     #040204
-    url('@/assets/images/landing/2026/cj2027/image-5.jpg')
+    url('@/assets/images/advance/2026/cj2027/image-5.jpg')
     center top / 100% 100%
     no-repeat;
 }

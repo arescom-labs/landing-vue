@@ -5,8 +5,8 @@ import { PROJECT_CONFIG } from '@/core/config/project'
 import { useAuthStore } from '@/stores/auth'
 import { getAppBasePath } from '@/core/utils/appBasePath'
 
-// 프로젝트별 라우트 동적 로딩
-const routeModules = import.meta.glob('/src/views/{landing,onsite}/**/routes.ts')
+// 프로젝트별 라우트 동적 로딩 (advance: 사전등록 / onsite: 현장등록)
+const routeModules = import.meta.glob('/src/views/{advance,onsite}/**/routes.ts')
 
 const projectRoutePath = `/src/views/${PROJECT_CONFIG.category}/${PROJECT_CONFIG.year}/${PROJECT_CONFIG.projectName}/routes.ts`
 
