@@ -18,11 +18,18 @@
 
 // } as const
 
+// export const PROJECT_CONFIG = {
+//   category: 'onsite',
+//   year: '2026',
+//   projectName: 'unboxday',
+//   title: 'UNBOXING DAY 2026 현장등록',
+// } as const satisfies ProjectConfig
+
 export const PROJECT_CONFIG = {
-  category: 'onsite',
+  category: 'advance',
   year: '2026',
-  projectName: 'unboxday',
-  title: 'UNBOXING DAY 2026 현장등록',
+  projectName: 'sound',
+  title: 'SOUND+ 2026 THE NEXT PLAYER',
 } as const satisfies ProjectConfig
 
 /**
