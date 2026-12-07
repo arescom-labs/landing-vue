@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { isAxiosError } from 'axios'
 import { portalApi } from '@/api/axios'
+import { isRegistClosed } from '../closing'
 
 const router = useRouter()
 
@@ -156,6 +157,12 @@ const handleSubmit = async () => {
       showToast('개인정보 수집 및 이용에 동의해 주세요.')
     }
 
+    return
+  }
+
+  // 화면을 열어 둔 채 마감 시각이 지난 경우 저장하지 않고 마감 화면으로
+  if (await isRegistClosed()) {
+    await router.replace({ name: 'ClosedView' })
     return
   }
 

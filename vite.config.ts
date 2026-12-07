@@ -1,4 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
@@ -33,14 +35,55 @@ const projectMetaPlugin = (config: ProjectConfig): Plugin => ({
   },
 })
 
+/**
+ * 빌드할 때 project.ts의 dbName·eventId로 백엔드 배포 설정 파일을 만든다.
+ * 백엔드 build.gradle이 이 파일을 WAR(WEB-INF/classes)에만 넣는다 → 로컬 bootRun에는 영향 없음.
+ * eventId가 없으면 빈 값으로 써서 application.yml의 로컬 event-id를 덮는다(현장등록은 사용 중 행사로 대체).
+ */
+const projectConfPlugin = (config: ProjectConfig, outDir: string): Plugin => ({
+  name: 'project-conf',
+  apply: 'build',
+  buildStart() {
+    if (!/^[A-Za-z0-9_]+$/.test(config.dbName ?? '')) {
+      this.error(`project.ts dbName은 영문·숫자·밑줄만 쓸 수 있습니다: "${config.dbName}"`)
+    }
+    const { eventId } = config
+    if (eventId !== undefined && !(Number.isInteger(eventId) && eventId > 0)) {
+      this.error(`project.ts eventId는 1 이상의 정수여야 합니다: ${eventId}`)
+    }
+    if (config.category === 'advance' && eventId === undefined) {
+      this.error('사전등록(advance)은 project.ts에 eventId를 적어야 합니다.')
+    }
+
+    const yml = [
+      '# 자동 생성: landing-vue src/core/config/project.ts (직접 수정하지 마세요)',
+      `# ${config.category}/${config.year}/${config.projectName}`,
+      'landing:',
+      `  event-id: ${eventId === undefined ? '""' : eventId}`,
+      `  db-name: ${config.dbName}`,
+      '',
+    ].join('\n')
+
+    mkdirSync(outDir, { recursive: true })
+    writeFileSync(join(outDir, 'landing-project.yml'), yml, 'utf8')
+  },
+})
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  const projectConfDir = env.VITE_PROJECT_CONF_DIR || 'D:/dev/0.src/0.arescom/Landing/src/main/project'
 
   return {
     // WAR 파일명에 관계없이 상대 경로 사용
     base: './',
 
-    plugins: [vue(), vueDevTools(), tailwindcss(), projectMetaPlugin(PROJECT_CONFIG)],
+    plugins: [
+      vue(),
+      vueDevTools(),
+      tailwindcss(),
+      projectMetaPlugin(PROJECT_CONFIG),
+      projectConfPlugin(PROJECT_CONFIG, projectConfDir),
+    ],
 
     // Spring Boot API 연동
     server: {
