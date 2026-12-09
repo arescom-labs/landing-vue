@@ -104,22 +104,39 @@ const resetErrors = () => {
 
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
 
+// 안내 문구 (영문 / 국문 두 줄 — 토스트·팝업 오류는 white-space: pre-line)
+const MSG = {
+  name: 'Please enter your full name.\n성함을 입력해 주세요.',
+  natn: 'Please enter your nationality.\n국적을 입력해 주세요.',
+  email: 'Please enter your email address.\n이메일 주소를 입력해 주세요.',
+  emailInvalid: 'Please check your email address.\n이메일 주소를 다시 확인해 주세요.',
+  agree:
+    'Please agree to the collection and use of your personal information.\n개인정보 수집·이용에 동의해 주세요.',
+  exist:
+    'This email is already registered. Please tap [View QR].\n이미 등록된 이메일입니다. [QR 확인]을 눌러 주세요.',
+  done: 'Registration complete.\n현장 등록이 완료되었습니다.',
+  failed: 'Registration failed.\n현장 등록에 실패했습니다.',
+  error: 'An error occurred during registration.\n현장 등록 중 오류가 발생했습니다.',
+  notFound:
+    'No registration found for this name and email.\n입력하신 성함과 이메일로 등록된 내역이 없습니다.',
+  qrError: 'An error occurred while retrieving your QR code.\nQR 조회 중 오류가 발생했습니다.',
+  network:
+    'Unable to connect to the server. Please try again later.\n서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+} as const
+
 // 입력 검사 (화면 순서대로)
 const validate = async (): Promise<boolean> => {
   resetErrors()
   const f = form.value
 
-  if (!f.adhrncNm.trim())
-    return focusAndToast('adhrncNm', '성함을 입력해 주세요.').then(() => false)
-  if (!f.natn.trim()) return focusAndToast('natn', '국적을 입력해 주세요.').then(() => false)
+  if (!f.adhrncNm.trim()) return focusAndToast('adhrncNm', MSG.name).then(() => false)
+  if (!f.natn.trim()) return focusAndToast('natn', MSG.natn).then(() => false)
 
-  if (!f.email.trim())
-    return focusAndToast('email', '이메일 주소를 입력해 주세요.').then(() => false)
+  if (!f.email.trim()) return focusAndToast('email', MSG.email).then(() => false)
   if (!isValidEmail(f.email.trim()))
-    return focusAndToast('email', '이메일 주소를 다시 확인해 주세요.').then(() => false)
+    return focusAndToast('email', MSG.emailInvalid).then(() => false)
 
-  if (!f.agreePrivacy)
-    return focusAndToast('agreePrivacy', '개인정보 수집·이용에 동의해 주세요.').then(() => false)
+  if (!f.agreePrivacy) return focusAndToast('agreePrivacy', MSG.agree).then(() => false)
 
   return true
 }
@@ -141,7 +158,7 @@ const errorMessage = (error: unknown, fallback: string) => {
     const data = error.response?.data as { message?: unknown; msg?: unknown } | undefined
     if (typeof data?.message === 'string') return data.message
     if (typeof data?.msg === 'string') return data.msg
-    if (!error.response) return '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+    if (!error.response) return MSG.network
   }
   return fallback
 }
@@ -164,22 +181,22 @@ const onSubmit = async () => {
 
     if (data?.result === 'exist') {
       // 이미 등록된 이메일 → 입력한 성함·이메일을 채운 등록 확인 팝업으로 바로 안내
-      await openLookup('이미 등록된 이메일입니다. [QR 확인]을 눌러 주세요.')
+      await openLookup(MSG.exist)
       return
     }
 
     if (data?.result !== 'S' || !data?.qrCode) {
-      showToast(typeof data?.msg === 'string' ? data.msg : '현장 등록에 실패했습니다.')
+      showToast(typeof data?.msg === 'string' ? data.msg : MSG.failed)
       return
     }
 
     const name = requestData.adhrncNm
     form.value = emptyForm()
     resetErrors()
-    showToast('현장 등록이 완료되었습니다.', 'success')
+    showToast(MSG.done, 'success')
     await openQr(data.qrCode, name)
   } catch (error: unknown) {
-    showToast(errorMessage(error, '현장 등록 중 오류가 발생했습니다.'))
+    showToast(errorMessage(error, MSG.error))
   } finally {
     loading.value = false
   }
@@ -211,12 +228,12 @@ const submitLookup = async () => {
   const email = lookup.email.trim()
 
   if (!adhrncNm) {
-    lookupError.value = '성함을 입력해 주세요.'
+    lookupError.value = MSG.name
     lookupNameInput.value?.focus()
     return
   }
   if (!isValidEmail(email)) {
-    lookupError.value = email ? '이메일 주소를 다시 확인해 주세요.' : '이메일 주소를 입력해 주세요.'
+    lookupError.value = email ? MSG.emailInvalid : MSG.email
     lookupEmailInput.value?.focus()
     return
   }
@@ -229,13 +246,12 @@ const submitLookup = async () => {
       closeLookup()
       await openQr(data.qrCode, typeof data.adhrncNm === 'string' ? data.adhrncNm : adhrncNm)
     } else if (data?.result === 'N') {
-      lookupError.value = '입력하신 성함과 이메일로 등록된 내역이 없습니다.'
+      lookupError.value = MSG.notFound
     } else {
-      lookupError.value =
-        typeof data?.msg === 'string' ? data.msg : 'QR 조회 중 오류가 발생했습니다.'
+      lookupError.value = typeof data?.msg === 'string' ? data.msg : MSG.qrError
     }
   } catch (error: unknown) {
-    lookupError.value = errorMessage(error, 'QR 조회 중 오류가 발생했습니다.')
+    lookupError.value = errorMessage(error, MSG.qrError)
   } finally {
     lookupLoading.value = false
   }
@@ -297,7 +313,7 @@ onBeforeUnmount(() => {
       </div>
 
       <form class="onsite-form" novalidate @submit.prevent="onSubmit">
-        <h2 class="section-title">참가 정보 <span>Information</span></h2>
+        <h2 class="section-title">Information <span>참가 정보</span></h2>
 
         <div class="field">
           <label for="adhrncNm" class="field-label"><em>*</em>Full Name <span>성함</span></label>
@@ -348,28 +364,61 @@ onBeforeUnmount(() => {
           />
         </div>
 
-        <h2 class="section-title">개인정보 동의 <span>Privacy</span></h2>
+        <h2 class="section-title">Privacy <span>개인정보 동의</span></h2>
 
-        <!-- 개인정보 수집·이용 동의 -->
+        <!-- 개인정보 수집·이용 동의 (영문 → 국문) -->
         <div class="consent">
-          <h3 class="consent-title">개인정보 수집·이용 동의 <em>(필수)</em></h3>
+          <h3 class="consent-title">
+            Consent to Collection and Use <em>(Required)</em>
+            <span>개인정보 수집·이용 동의 (필수)</span>
+          </h3>
           <div class="consent-box">
-            H2MEDI 및 LHALALA는 「LHALALA PRISM 2026」 참가 신청 및 행사 운영을 위해 아래와 같이
-            개인정보를 수집·이용합니다.
-            <dl>
-              <dt>수집 항목</dt>
-              <dd>이름, 국적, 이메일</dd>
-              <dt>수집·이용 목적</dt>
-              <dd>행사 참가 신청 접수, 참석자 확인, 행사 운영 및 안내</dd>
-              <dt>보유·이용 기간</dt>
-              <dd>행사 종료 후 폐기</dd>
-              <dt>동의 거부 권리 및 거부 시 불이익</dt>
-              <dd>
-                귀하는 개인정보 수집·이용에 대한 동의를 거부할 수 있습니다. 다만, 본 행사는 위
-                개인정보 수집·이용에 동의한 고객을 대상으로 진행되므로, 동의하지 않을 경우 행사 참가
-                신청이 제한됩니다.
-              </dd>
-            </dl>
+            <div lang="en">
+              H2MEDI collects and uses personal information as described below for registration and
+              operation of the “LHALALA PRISM 2026 WELCOME GALA : EVE RECEPTION,” as well as for
+              marketing and promotional purposes.
+              <dl>
+                <dt>Personal Information Collected</dt>
+                <dd>Full name, nationality, and email address.</dd>
+                <dt>Purpose of Collection and Use</dt>
+                <dd>
+                  Processing event registrations, verifying attendees, managing event operations,
+                  providing event-related information, promoting H2MEDI’s products and services, and
+                  providing consultation and sales-related information.
+                </dd>
+                <dt>Retention and Use Period</dt>
+                <dd>From the date of collection until the conclusion of the event.</dd>
+                <dt>Right to Refuse Consent and Consequences of Refusal</dt>
+                <dd>
+                  You have the right to refuse consent to the collection and use of your personal
+                  information. However, as this event is intended for individuals who consent to the
+                  collection and use of personal information as described above, refusal to provide
+                  consent will restrict your ability to register for the event.
+                </dd>
+              </dl>
+            </div>
+
+            <div class="consent-ko">
+              H2MEDI는 「LHALALA PRISM 2026 WELCOME GALA : EVE RECEPTION」 참가 신청 및 행사 운영,
+              마케팅·홍보를 위해 아래와 같이 개인정보를 수집·이용합니다.
+              <dl>
+                <dt>수집 항목</dt>
+                <dd>이름, 국적, 이메일</dd>
+                <dt>수집·이용 목적</dt>
+                <dd>
+                  행사 참가 신청 접수, 참석자 확인, 행사 운영 및 안내, H2MEDI의 상품·서비스 홍보 및
+                  상담·영업 안내
+                </dd>
+                <dt>보유·이용 기간</dt>
+                <dd>수집일부터 행사 종료일까지</dd>
+                <dt>동의 거부 권리 및 거부 시 불이익</dt>
+                <dd>
+                  귀하는 개인정보 수집·이용에 대한 동의를 거부할 수 있습니다. 다만, 본 행사는 위
+                  개인정보 수집·이용에 동의한 고객을 대상으로 진행되므로, 동의하지 않을 경우 행사
+                  참가 신청이 제한됩니다.
+                </dd>
+              </dl>
+            </div>
           </div>
           <label
             :ref="setFieldRef('agreePrivacy')"
@@ -384,16 +433,27 @@ onBeforeUnmount(() => {
             <span class="check-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </span>
-            <span>개인정보 수집·이용에 동의합니다.</span>
+            <span class="agree-text">
+              I agree to the collection and use of my personal information.
+              <span>개인정보 수집·이용에 동의합니다.</span>
+            </span>
           </label>
         </div>
 
         <div class="actions">
           <button type="button" class="btn btn-qr" :disabled="loading" @click="openLookup()">
-            QR 다시 보기
+            <span class="btn-en">View QR Code Again</span>
+            <span class="btn-ko">QR 다시 보기</span>
           </button>
           <button type="submit" class="btn btn-submit" :disabled="loading">
-            {{ loading ? '처리 중...' : '현장 등록하기' }}
+            <template v-if="loading">
+              <span class="btn-en">Processing...</span>
+              <span class="btn-ko">처리 중...</span>
+            </template>
+            <template v-else>
+              <span class="btn-en">Register</span>
+              <span class="btn-ko">등록하기</span>
+            </template>
           </button>
         </div>
       </form>
@@ -410,8 +470,11 @@ onBeforeUnmount(() => {
         @click.self="closeLookup"
       >
         <form class="qr-card lookup-card" novalidate @submit.prevent="submitLookup">
-          <h2 id="lookup-title" class="qr-title">등록 확인</h2>
-          <p class="lookup-desc">등록하신 성함과 이메일을 입력해 주세요.</p>
+          <h2 id="lookup-title" class="qr-title">Check Registration <span>등록 확인</span></h2>
+          <p class="lookup-desc">
+            Please enter the full name and email address you registered with.<br />
+            등록하신 성함과 이메일을 입력해 주세요.
+          </p>
 
           <label for="lookupNm" class="lookup-label">Full Name <span>성함</span></label>
           <input
@@ -442,9 +505,19 @@ onBeforeUnmount(() => {
           <p v-if="lookupError" class="lookup-error" role="alert">{{ lookupError }}</p>
 
           <div class="lookup-actions">
-            <button type="button" class="btn btn-qr" @click="closeLookup">닫기</button>
+            <button type="button" class="btn btn-qr" @click="closeLookup">
+              <span class="btn-en">Close</span>
+              <span class="btn-ko">닫기</span>
+            </button>
             <button type="submit" class="btn btn-submit" :disabled="lookupLoading">
-              {{ lookupLoading ? '확인 중...' : 'QR 확인' }}
+              <template v-if="lookupLoading">
+                <span class="btn-en">Checking...</span>
+                <span class="btn-ko">확인 중...</span>
+              </template>
+              <template v-else>
+                <span class="btn-en">View QR</span>
+                <span class="btn-ko">QR 확인</span>
+              </template>
             </button>
           </div>
         </form>
@@ -463,13 +536,23 @@ onBeforeUnmount(() => {
       >
         <div class="qr-card">
           <h2 id="qr-title" class="qr-title">
-            <template v-if="qrName">{{ qrName }} 님의 </template>입장 QR
+            <template v-if="qrName">{{ qrName }}'s </template>Entry QR
+            <span
+              ><template v-if="qrName">{{ qrName }} 님의 </template>입장 QR</span
+            >
           </h2>
-          <img class="qr-image" :src="qrImage" alt="입장 QR 코드" />
-          <p class="qr-guide">등록데스크에서 이 화면을 보여 주세요.</p>
-          <p class="qr-sub">화면을 캡처해 두시면 편리합니다.</p>
+          <img class="qr-image" :src="qrImage" alt="Entry QR code 입장 QR 코드" />
+          <p class="qr-guide">
+            Please show this screen at the registration desk.
+            <span>등록데스크에서 이 화면을 보여 주세요.</span>
+          </p>
+          <p class="qr-sub">
+            Taking a screenshot is recommended.<br />
+            화면을 캡처해 두시면 편리합니다.
+          </p>
           <button ref="qrCloseButton" type="button" class="btn btn-close" @click="closeQr">
-            닫기
+            <span class="btn-en">Close</span>
+            <span class="btn-ko">닫기</span>
           </button>
         </div>
       </div>
@@ -715,6 +798,20 @@ onBeforeUnmount(() => {
   font-style: normal;
 }
 
+.consent-title span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.consent-ko {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
 .consent-box {
   max-height: 180px;
   overflow-y: auto;
@@ -748,13 +845,26 @@ onBeforeUnmount(() => {
   gap: 12px;
   margin-top: 10px;
   min-height: 52px;
-  padding: 0 16px;
   border: 2px solid #f3c3b8;
   border-radius: 10px;
   background: #fdf1ed;
+  padding: 10px 16px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.agree-text {
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.agree-text span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .agree-box input {
@@ -808,13 +918,20 @@ onBeforeUnmount(() => {
 /* 버튼 */
 .actions {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-top: 28px;
 }
 
 .btn {
-  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 60px;
+  padding: 6px 12px;
+  line-height: 1.2;
   border: 0;
   border-radius: 28px;
   font-family: inherit;
@@ -879,6 +996,15 @@ onBeforeUnmount(() => {
   word-break: keep-all;
 }
 
+.qr-title span,
+.qr-guide span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .qr-image {
   display: block;
   width: 240px;
@@ -931,6 +1057,7 @@ onBeforeUnmount(() => {
 
 .lookup-error {
   margin: 12px 0 0;
+  white-space: pre-line;
   color: var(--danger);
   font-size: 13px;
   font-weight: 600;
@@ -945,8 +1072,23 @@ onBeforeUnmount(() => {
 }
 
 .lookup-actions .btn {
-  height: 50px;
+  min-height: 54px;
   font-size: 16px;
+}
+
+/* 버튼 영문(위) + 국문(아래) */
+.actions .btn {
+  font-size: 15px;
+}
+
+.btn-en {
+  white-space: nowrap;
+}
+
+.btn-ko {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
 }
 
 .btn-close {
@@ -1010,6 +1152,7 @@ onBeforeUnmount(() => {
 
 .toast-text {
   line-height: 1.5;
+  white-space: pre-line;
 }
 
 .toast-slide-enter-active,
