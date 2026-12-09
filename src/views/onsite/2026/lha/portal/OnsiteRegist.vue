@@ -6,26 +6,24 @@ import titleImage from '@/assets/images/onsite/2026/lha/title.webp'
 
 /*
  * LHALALA PRISM 2026 WELCOME GALA : EVE RECEPTION 현장등록
- * - unboxday 현장등록 화면을 그대로 참조 (입력 6개 + 개인정보 수집·이용 동의)
+ * - 입력 3개(성함·국적·이메일, 모두 필수) + 개인정보 수집·이용 동의(필수)
+ * - 휴대폰을 받지 않으므로 project.ts scanKey: 'email' → 이메일이 QR 내용·중복 확인·QR 다시 보기 기준
  * - 저장: project.ts dbName DB의 tb_adhrnc_manage, 행사는 사용 중(USE_AT='Y') 행사
  *
  * API 계약 (portalApi = /api/portal)
- *   POST /onsite/regist  { adhrncNm, posit, dept, clsf, moblphon, email }
+ *   POST /onsite/regist  { adhrncNm, nation, email }
  *        → { result: 'S' | 'exist' | 'F', qrCode?: base64 png, msg? }
- *   POST /onsite/qr      { adhrncNm, moblphon }   (성함 + 휴대폰 모두 맞아야 조회)
+ *   POST /onsite/qr      { adhrncNm, email }   (성함 + 이메일 모두 맞아야 조회)
  *        → { result: 'S' | 'N' | 'F', qrCode?: base64 png, adhrncNm?, msg? }
  *
- * 컬럼 매핑: 성함 ADHRNC_NM / 소속 POSIT / 부서 DEPT / 직함 CLSF / 휴대폰 MOBLPHON(숫자만) / 이메일 EMAIL
+ * 컬럼 매핑: 성함 ADHRNC_NM / 국적 NATION / 이메일 EMAIL(= BRCD_DATA, QR 내용)
  */
 
-type FieldKey = 'adhrncNm' | 'posit' | 'dept' | 'clsf' | 'moblphon' | 'email' | 'agreePrivacy'
+type FieldKey = 'adhrncNm' | 'natn' | 'email' | 'agreePrivacy'
 
 const emptyForm = () => ({
   adhrncNm: '',
-  posit: '',
-  dept: '',
-  clsf: '',
-  moblphon: '',
+  natn: '',
   email: '',
   agreePrivacy: false,
 })
@@ -34,10 +32,7 @@ const form = ref(emptyForm())
 
 const errors = reactive<Record<FieldKey, boolean>>({
   adhrncNm: false,
-  posit: false,
-  dept: false,
-  clsf: false,
-  moblphon: false,
+  natn: false,
   email: false,
   agreePrivacy: false,
 })
@@ -58,11 +53,11 @@ const qrCloseButton = ref<HTMLButtonElement | null>(null)
 
 // 등록 확인 팝업 (QR 다시 보기)
 const lookupVisible = ref(false)
-const lookup = reactive({ adhrncNm: '', moblphon: '' })
+const lookup = reactive({ adhrncNm: '', email: '' })
 const lookupError = ref('')
 const lookupLoading = ref(false)
 const lookupNameInput = ref<HTMLInputElement | null>(null)
-const lookupPhoneInput = ref<HTMLInputElement | null>(null)
+const lookupEmailInput = ref<HTMLInputElement | null>(null)
 
 // Toast
 const toastMessage = ref('')
@@ -107,40 +102,6 @@ const resetErrors = () => {
   })
 }
 
-// 휴대폰 번호 자동 하이픈
-const formatPhone = (raw: string) => {
-  let value = raw.replace(/\D/g, '').slice(0, 11)
-
-  if (value.length > 7) {
-    value =
-      value.length === 11
-        ? value.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3')
-        : value.replace(/^(\d{3})(\d{3,4})(\d{0,4})$/, '$1-$2-$3')
-  } else if (value.length > 3) {
-    value = value.slice(0, 3) + '-' + value.slice(3)
-  }
-
-  return value
-}
-
-const onPhoneInput = (event: Event) => {
-  const target = event.target as HTMLInputElement
-  const value = formatPhone(target.value)
-  form.value.moblphon = value
-  target.value = value
-  clearError('moblphon')
-}
-
-const onLookupPhoneInput = (event: Event) => {
-  const target = event.target as HTMLInputElement
-  const value = formatPhone(target.value)
-  lookup.moblphon = value
-  target.value = value
-  lookupError.value = ''
-}
-
-const phoneDigits = () => form.value.moblphon.replace(/\D/g, '')
-const isValidPhone = (digits: string) => /^01[016789]\d{7,8}$/.test(digits)
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
 
 // 입력 검사 (화면 순서대로)
@@ -150,14 +111,7 @@ const validate = async (): Promise<boolean> => {
 
   if (!f.adhrncNm.trim())
     return focusAndToast('adhrncNm', '성함을 입력해 주세요.').then(() => false)
-  if (!f.posit.trim()) return focusAndToast('posit', '소속을 입력해 주세요.').then(() => false)
-  if (!f.dept.trim()) return focusAndToast('dept', '부서명을 입력해 주세요.').then(() => false)
-  if (!f.clsf.trim()) return focusAndToast('clsf', '직함을 입력해 주세요.').then(() => false)
-
-  const digits = phoneDigits()
-  if (!digits) return focusAndToast('moblphon', '휴대폰 번호를 입력해 주세요.').then(() => false)
-  if (!isValidPhone(digits))
-    return focusAndToast('moblphon', '휴대폰 번호를 다시 확인해 주세요.').then(() => false)
+  if (!f.natn.trim()) return focusAndToast('natn', '국적을 입력해 주세요.').then(() => false)
 
   if (!f.email.trim())
     return focusAndToast('email', '이메일 주소를 입력해 주세요.').then(() => false)
@@ -200,10 +154,7 @@ const onSubmit = async () => {
   const f = form.value
   const requestData = {
     adhrncNm: f.adhrncNm.trim(),
-    posit: f.posit.trim(),
-    dept: f.dept.trim(),
-    clsf: f.clsf.trim(),
-    moblphon: phoneDigits(),
+    nation: f.natn.trim(), // 국적 → NATION
     email: f.email.trim(),
   }
 
@@ -212,8 +163,8 @@ const onSubmit = async () => {
     const { data } = await portalApi.post('/onsite/regist', requestData)
 
     if (data?.result === 'exist') {
-      // 이미 등록된 번호 → 입력한 성함·번호를 채운 등록 확인 팝업으로 바로 안내
-      await openLookup('이미 등록된 휴대폰 번호입니다. [QR 확인]을 눌러 주세요.')
+      // 이미 등록된 이메일 → 입력한 성함·이메일을 채운 등록 확인 팝업으로 바로 안내
+      await openLookup('이미 등록된 이메일입니다. [QR 확인]을 눌러 주세요.')
       return
     }
 
@@ -234,53 +185,51 @@ const onSubmit = async () => {
   }
 }
 
-// 등록 확인 팝업 열기 (신청서에 적어 둔 성함·번호가 있으면 채워 둠)
+// 등록 확인 팝업 열기 (신청서에 적어 둔 성함·이메일이 있으면 채워 둠)
 const openLookup = async (message = '') => {
   lookup.adhrncNm = form.value.adhrncNm.trim()
-  lookup.moblphon = form.value.moblphon
+  lookup.email = form.value.email.trim()
   lookupError.value = message
   lookupVisible.value = true
   await nextTick()
   if (!lookup.adhrncNm) lookupNameInput.value?.focus()
-  else if (!lookup.moblphon) lookupPhoneInput.value?.focus()
+  else if (!lookup.email) lookupEmailInput.value?.focus()
 }
 
 const closeLookup = () => {
   lookupVisible.value = false
   lookup.adhrncNm = ''
-  lookup.moblphon = ''
+  lookup.email = ''
   lookupError.value = ''
 }
 
-// 등록 확인: 성함 + 휴대폰 번호로 QR 조회
+// 등록 확인: 성함 + 이메일로 QR 조회
 const submitLookup = async () => {
   if (lookupLoading.value) return
 
   const adhrncNm = lookup.adhrncNm.trim()
-  const digits = lookup.moblphon.replace(/\D/g, '')
+  const email = lookup.email.trim()
 
   if (!adhrncNm) {
     lookupError.value = '성함을 입력해 주세요.'
     lookupNameInput.value?.focus()
     return
   }
-  if (!isValidPhone(digits)) {
-    lookupError.value = digits
-      ? '휴대폰 번호를 다시 확인해 주세요.'
-      : '휴대폰 번호를 입력해 주세요.'
-    lookupPhoneInput.value?.focus()
+  if (!isValidEmail(email)) {
+    lookupError.value = email ? '이메일 주소를 다시 확인해 주세요.' : '이메일 주소를 입력해 주세요.'
+    lookupEmailInput.value?.focus()
     return
   }
 
   try {
     lookupLoading.value = true
-    const { data } = await portalApi.post('/onsite/qr', { adhrncNm, moblphon: digits })
+    const { data } = await portalApi.post('/onsite/qr', { adhrncNm, email })
 
     if (data?.result === 'S' && data?.qrCode) {
       closeLookup()
       await openQr(data.qrCode, typeof data.adhrncNm === 'string' ? data.adhrncNm : adhrncNm)
     } else if (data?.result === 'N') {
-      lookupError.value = '입력하신 성함과 휴대폰 번호로 등록된 내역이 없습니다.'
+      lookupError.value = '입력하신 성함과 이메일로 등록된 내역이 없습니다.'
     } else {
       lookupError.value =
         typeof data?.msg === 'string' ? data.msg : 'QR 조회 중 오류가 발생했습니다.'
@@ -351,7 +300,7 @@ onBeforeUnmount(() => {
         <h2 class="section-title">참가 정보 <span>Information</span></h2>
 
         <div class="field">
-          <label for="adhrncNm" class="field-label"><em>*</em>성함</label>
+          <label for="adhrncNm" class="field-label"><em>*</em>Full Name <span>성함</span></label>
           <input
             id="adhrncNm"
             :ref="setFieldRef('adhrncNm')"
@@ -359,75 +308,31 @@ onBeforeUnmount(() => {
             class="form-input"
             :class="{ 'is-error': errors.adhrncNm }"
             autocomplete="name"
-            placeholder="성함"
+            placeholder="Full Name"
             maxlength="50"
             @input="clearError('adhrncNm')"
           />
         </div>
 
         <div class="field">
-          <label for="posit" class="field-label"><em>*</em>소속</label>
+          <label for="natn" class="field-label"><em>*</em>Nationality <span>국적</span></label>
           <input
-            id="posit"
-            :ref="setFieldRef('posit')"
-            v-model="form.posit"
+            id="natn"
+            :ref="setFieldRef('natn')"
+            v-model="form.natn"
             class="form-input"
-            :class="{ 'is-error': errors.posit }"
-            autocomplete="organization"
-            placeholder="회사명"
+            :class="{ 'is-error': errors.natn }"
+            autocomplete="country-name"
+            placeholder="e.g. Korea"
             maxlength="100"
-            @input="clearError('posit')"
+            @input="clearError('natn')"
           />
         </div>
 
         <div class="field">
-          <label for="dept" class="field-label"><em>*</em>부서명</label>
-          <input
-            id="dept"
-            :ref="setFieldRef('dept')"
-            v-model="form.dept"
-            class="form-input"
-            :class="{ 'is-error': errors.dept }"
-            placeholder="부서명"
-            maxlength="100"
-            @input="clearError('dept')"
-          />
-        </div>
-
-        <div class="field">
-          <label for="clsf" class="field-label"><em>*</em>직함</label>
-          <input
-            id="clsf"
-            :ref="setFieldRef('clsf')"
-            v-model="form.clsf"
-            class="form-input"
-            :class="{ 'is-error': errors.clsf }"
-            autocomplete="organization-title"
-            placeholder="직함"
-            maxlength="100"
-            @input="clearError('clsf')"
-          />
-        </div>
-
-        <div class="field">
-          <label for="moblphon" class="field-label"><em>*</em>휴대폰 번호</label>
-          <input
-            id="moblphon"
-            :ref="setFieldRef('moblphon')"
-            :value="form.moblphon"
-            class="form-input"
-            :class="{ 'is-error': errors.moblphon }"
-            type="tel"
-            inputmode="numeric"
-            autocomplete="tel"
-            placeholder="숫자만 입력 (010-0000-0000)"
-            maxlength="13"
-            @input="onPhoneInput"
-          />
-        </div>
-
-        <div class="field">
-          <label for="email" class="field-label"><em>*</em>이메일</label>
+          <label for="email" class="field-label">
+            <em>*</em>Email Address <span>이메일</span>
+          </label>
           <input
             id="email"
             :ref="setFieldRef('email')"
@@ -453,7 +358,7 @@ onBeforeUnmount(() => {
             개인정보를 수집·이용합니다.
             <dl>
               <dt>수집 항목</dt>
-              <dd>이름, 회사명, 부서, 직함, 휴대전화번호, 이메일</dd>
+              <dd>이름, 국적, 이메일</dd>
               <dt>수집·이용 목적</dt>
               <dd>행사 참가 신청 접수, 참석자 확인, 행사 운영 및 안내</dd>
               <dt>보유·이용 기간</dt>
@@ -506,32 +411,32 @@ onBeforeUnmount(() => {
       >
         <form class="qr-card lookup-card" novalidate @submit.prevent="submitLookup">
           <h2 id="lookup-title" class="qr-title">등록 확인</h2>
-          <p class="lookup-desc">등록하신 성함과 휴대폰 번호를 입력해 주세요.</p>
+          <p class="lookup-desc">등록하신 성함과 이메일을 입력해 주세요.</p>
 
-          <label for="lookupNm" class="lookup-label">성함</label>
+          <label for="lookupNm" class="lookup-label">Full Name <span>성함</span></label>
           <input
             id="lookupNm"
             ref="lookupNameInput"
             v-model="lookup.adhrncNm"
             class="form-input"
             autocomplete="name"
-            placeholder="성함"
+            placeholder="Full Name"
             maxlength="50"
             @input="lookupError = ''"
           />
 
-          <label for="lookupPhone" class="lookup-label">휴대폰 번호</label>
+          <label for="lookupEmail" class="lookup-label">Email Address <span>이메일</span></label>
           <input
-            id="lookupPhone"
-            ref="lookupPhoneInput"
-            :value="lookup.moblphon"
+            id="lookupEmail"
+            ref="lookupEmailInput"
+            v-model="lookup.email"
             class="form-input"
-            type="tel"
-            inputmode="numeric"
-            autocomplete="tel"
-            placeholder="숫자만 입력"
-            maxlength="13"
-            @input="onLookupPhoneInput"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            placeholder="example@company.com"
+            maxlength="100"
+            @input="lookupError = ''"
           />
 
           <p v-if="lookupError" class="lookup-error" role="alert">{{ lookupError }}</p>
@@ -695,6 +600,15 @@ onBeforeUnmount(() => {
   margin-right: 4px;
   color: var(--danger);
   font-style: normal;
+}
+
+/* 영문 라벨 옆 한글 */
+.field-label span,
+.lookup-label span {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .form-input {

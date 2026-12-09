@@ -36,7 +36,7 @@ const projectMetaPlugin = (config: ProjectConfig): Plugin => ({
 })
 
 /**
- * 빌드할 때 project.ts의 dbName·eventId로 백엔드 배포 설정 파일을 만든다.
+ * 빌드할 때 project.ts의 dbName·eventId·scanKey로 백엔드 배포 설정 파일을 만든다.
  * 백엔드 build.gradle이 이 파일을 WAR(WEB-INF/classes)에만 넣는다 → 로컬 bootRun에는 영향 없음.
  * eventId가 없으면 빈 값으로 써서 application.yml의 로컬 event-id를 덮는다(현장등록은 사용 중 행사로 대체).
  */
@@ -54,6 +54,10 @@ const projectConfPlugin = (config: ProjectConfig, outDir: string): Plugin => ({
     if (config.category === 'advance' && eventId === undefined) {
       this.error('사전등록(advance)은 project.ts에 eventId를 적어야 합니다.')
     }
+    const scanKey = config.scanKey ?? 'phone'
+    if (scanKey !== 'phone' && scanKey !== 'email') {
+      this.error(`project.ts scanKey는 'phone' 또는 'email'이어야 합니다: ${scanKey}`)
+    }
 
     const yml = [
       '# 자동 생성: landing-vue src/core/config/project.ts (직접 수정하지 마세요)',
@@ -61,6 +65,7 @@ const projectConfPlugin = (config: ProjectConfig, outDir: string): Plugin => ({
       'landing:',
       `  event-id: ${eventId === undefined ? '""' : eventId}`,
       `  db-name: ${config.dbName}`,
+      `  scan-key: ${scanKey}`,
       '',
     ].join('\n')
 
