@@ -47,14 +47,24 @@
 //   eventId: 9,
 // } as const satisfies ProjectConfig
 
+// export const PROJECT_CONFIG = {
+//   category: 'onsite',
+//   year: '2026',
+//   projectName: 'lha',
+//   title: 'LHALALA PRISM 2026 현장등록',
+//   dbName: 'arescom3',
+//   // eventId 없음 → 사용 중(USE_AT='Y')인 행사
+//   scanKey: 'email', // 휴대폰 없이 이메일로 QR·중복 확인
+// } as const satisfies ProjectConfig
+
 export const PROJECT_CONFIG = {
   category: 'onsite',
   year: '2026',
-  projectName: 'lha',
-  title: 'LHALALA PRISM 2026 현장등록',
-  dbName: 'arescom3',
+  projectName: 'bio',
+  title: '2026 바이오헬스 미래인재 AWARDS & FORUM 현장등록',
+  dbName: 'arescom',
   // eventId 없음 → 사용 중(USE_AT='Y')인 행사
-  scanKey: 'email', // 휴대폰 없이 이메일로 QR·중복 확인
+  // scanKey 없음 → 휴대전화 번호로 QR·중복 확인
 } as const satisfies ProjectConfig
 
 /**
