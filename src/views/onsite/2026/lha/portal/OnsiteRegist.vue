@@ -11,12 +11,12 @@ import titleImage from '@/assets/images/onsite/2026/lha/title.webp'
  * - 저장: project.ts dbName DB의 tb_adhrnc_manage, 행사는 사용 중(USE_AT='Y') 행사
  *
  * API 계약 (portalApi = /api/portal)
- *   POST /onsite/regist  { adhrncNm, nation, email }
+ *   POST /onsite/regist  { adhrncNm, posit, email }   (posit = 국적 입력값)
  *        → { result: 'S' | 'exist' | 'F', qrCode?: base64 png, msg? }
  *   POST /onsite/qr      { adhrncNm, email }   (성함 + 이메일 모두 맞아야 조회)
  *        → { result: 'S' | 'N' | 'F', qrCode?: base64 png, adhrncNm?, msg? }
  *
- * 컬럼 매핑: 성함 ADHRNC_NM / 국적 NATION / 이메일 EMAIL(= BRCD_DATA, QR 내용)
+ * 컬럼 매핑: 성함 ADHRNC_NM / 국적 POSIT(소속 컬럼) / 이메일 EMAIL(= BRCD_DATA, QR 내용)
  */
 
 type FieldKey = 'adhrncNm' | 'natn' | 'email' | 'agreePrivacy'
@@ -171,7 +171,7 @@ const onSubmit = async () => {
   const f = form.value
   const requestData = {
     adhrncNm: f.adhrncNm.trim(),
-    nation: f.natn.trim(), // 국적 → NATION
+    posit: f.natn.trim(), // 국적 → 소속(POSIT) 컬럼에 저장
     email: f.email.trim(),
   }
 
